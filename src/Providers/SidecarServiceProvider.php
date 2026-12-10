@@ -2,7 +2,7 @@
 
 namespace EliteDevSquad\SidecarLaravel\Providers;
 
-use EliteDevSquad\SidecarLaravel\Console\{CatalogCommand, ClearActivityCommand, LoginUrlCommand};
+use EliteDevSquad\SidecarLaravel\Console\{CatalogCommand, ClearActivityCommand, ListUsersCommand, LoginUrlCommand};
 use EliteDevSquad\SidecarLaravel\{FakeClock, Sidecar};
 use EliteDevSquad\SidecarLaravel\Http\Middleware\{FakeClockMiddleware, SidecarInjectJsMiddleware, SidecarMiddleware};
 use Illuminate\Console\Scheduling\Schedule;
@@ -19,6 +19,10 @@ class SidecarServiceProvider extends BaseServiceProvider
         $this->publishes([
             __DIR__.'/../../resources/config/devsquad-sidecar.php' => config_path('devsquad-sidecar.php'),
         ], 'devsquad-sidecar');
+
+        $this->publishes([
+            __DIR__.'/../../resources/skills' => base_path('.claude/skills'),
+        ], 'devsquad-sidecar-skills');
 
         if ($this->app->isProduction()) {
             return; // @codeCoverageIgnore
@@ -39,7 +43,7 @@ class SidecarServiceProvider extends BaseServiceProvider
         $kernel->appendMiddlewareToGroup('web', SidecarInjectJsMiddleware::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CatalogCommand::class, ClearActivityCommand::class, LoginUrlCommand::class]);
+            $this->commands([CatalogCommand::class, ClearActivityCommand::class, ListUsersCommand::class, LoginUrlCommand::class]);
 
             FakeClock::applyFromCache();
 

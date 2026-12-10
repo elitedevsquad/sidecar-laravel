@@ -68,7 +68,19 @@ Print a signed link and open it in the browser. No CSRF token and no sidecar UI 
 php artisan sidecar:login-url 1 --base=http://localhost:8082 --redirect=/dashboard
 ```
 
-The signature does not include the host, so a link works on any host that serves the app (localhost, a worktree port, a tunnel). `--redirect` must be on the same host. Links expire after `--minutes` (default 60): ask for a new one instead of reusing an old one.
+The signature does not include the host, so a link works on any host that serves the app (localhost, a worktree port, a tunnel). `--redirect` must be on the same host. Links expire after `--minutes` (default 60): ask for a new one instead of reusing an old one. A rejected link answers 403 with the reason (expired, cut at an `&`, `&` escaped as `&amp;`, changed).
+
+Find the user to log in as with `sidecar:users`, which searches by name, email or id:
+
+```bash
+php artisan sidecar:users "jane" --role=admin --limit=20
+```
+
+`install.sh` publishes a Claude Code skill to `.claude/skills/sidecar-login` that teaches the agent this flow: open the app on `http://localhost:<port>`, never the Vite dev server, list users and ask which one, then log in. To publish or refresh it by hand:
+
+```bash
+php artisan vendor:publish --tag=devsquad-sidecar-skills --force
+```
 
 ---
 

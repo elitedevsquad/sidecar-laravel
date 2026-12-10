@@ -194,6 +194,10 @@ else
     ok "Published config/devsquad-sidecar.php"
 fi
 
+php artisan vendor:publish --tag="devsquad-sidecar-skills" --force --quiet \
+    && ok "Published the sidecar-login skill to .claude/skills" \
+    || warn "Could not publish the sidecar-login skill"
+
 # ─────────────────────────────────────────────
 # 3. Configure .env (and .env.example)
 # ─────────────────────────────────────────────
