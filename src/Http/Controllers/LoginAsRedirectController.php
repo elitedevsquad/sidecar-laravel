@@ -3,7 +3,7 @@
 namespace EliteDevSquad\SidecarLaravel\Http\Controllers;
 
 use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Auth, URL};
 
 readonly class LoginAsRedirectController
 {
@@ -14,7 +14,7 @@ readonly class LoginAsRedirectController
         }
 
         if (! $request->hasValidRelativeSignatureWhileIgnoring(['redirect']) && ! $request->hasValidSignatureWhileIgnoring(['redirect'])) {
-            abort(403);
+            abort(403, $this->invalidLinkReason($request, $user));
         }
 
         session()->put('fake_login', true);
@@ -31,5 +31,17 @@ readonly class LoginAsRedirectController
         }
 
         return redirect('/');
+    }
+
+    private function invalidLinkReason(Request $request, int|string $user): string
+    {
+        $reason = match (true) {
+            str_contains($request->server->getString('QUERY_STRING'), '&amp;') => 'This login link has "&amp;" where "&" should be; open it exactly as printed.',
+            ! $request->has('signature') => 'This login link has no signature; the query string was cut.',
+            ! URL::signatureHasNotExpired($request) => 'This login link has expired.',
+            default => 'This login link was changed after it was signed.',
+        };
+
+        return $reason.' Generate a new one with: php artisan sidecar:login-url '.$user;
     }
 }

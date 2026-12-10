@@ -46,10 +46,29 @@ it('aborts on an invalid signature', function () {
     $user = User::first();
 
     get('__devsquad-sidecar/login-as/'.$user->id.'?expires=9999999999&signature=deadbeef')
-        ->assertForbidden();
+        ->assertForbidden()
+        ->assertSee('This login link was changed after it was signed. Generate a new one with: php artisan sidecar:login-url '.$user->id);
 
     expect(auth()->check())->toBeFalse();
 });
+
+it('says why a login link is rejected', function (callable $link, string $reason) {
+    $user = User::first();
+
+    get($link(URL::temporarySignedRoute('devsquad-sidecar.login-as', now()->addHour(), ['user' => $user->id])))
+        ->assertForbidden()
+        ->assertSee($reason);
+
+    expect(auth()->check())->toBeFalse();
+})->with([
+    'escaped ampersand' => [fn (string $url) => str_replace('&', '&amp;', $url), 'This login link has "&amp;" where "&" should be'],
+    'cut query string' => [fn (string $url) => strstr($url, '&', true), 'This login link has no signature'],
+    'expired' => [function (string $url) {
+        test()->travel(2)->hours();
+
+        return $url;
+    }, 'This login link has expired.'],
+]);
 
 it('aborts when sidecar is disabled', function () {
     Config::set('devsquad-sidecar.enabled', false);

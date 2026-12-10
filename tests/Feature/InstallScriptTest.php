@@ -24,7 +24,10 @@ function makeFakeProject(array $extraEnv = [], array $blades = []): string
     $artisanScript = <<<PHP
 <?php
 \$args = implode(' ', \$argv);
-if (str_contains(\$args, 'vendor:publish')) {
+if (str_contains(\$args, 'devsquad-sidecar-skills')) {
+    @mkdir("{$dir}/.claude/skills/sidecar-login", 0755, true);
+    touch("{$dir}/.claude/skills/sidecar-login/SKILL.md");
+} elseif (str_contains(\$args, 'vendor:publish')) {
     @mkdir("{$dir}/config", 0755, true);
     copy("{$configSrc}", "{$dir}/config/devsquad-sidecar.php");
 }
@@ -198,6 +201,17 @@ it('publishes the config file', function () {
     rmrf($dir);
 
     expect($exists)->toBeTrue();
+});
+
+it('publishes the sidecar-login skill', function () {
+    $dir = makeFakeProject();
+    chdir($dir);
+    ['output' => $output] = runInstallScript($dir);
+    $exists = file_exists("{$dir}/.claude/skills/sidecar-login/SKILL.md");
+    rmrf($dir);
+
+    expect($exists)->toBeTrue()
+        ->and($output)->toContain('Published the sidecar-login skill');
 });
 
 it('injects csrf-token into a full layout blade', function () {
