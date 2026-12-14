@@ -2,12 +2,12 @@
 
 namespace EliteDevSquad\SidecarLaravel\Jobs;
 
-use EliteDevSquad\SidecarLaravel\FakeClock;
+use EliteDevSquad\SidecarLaravel\{FakeClock, TinkerRunner};
 use Illuminate\Bus\{Batchable, Queueable};
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\{InteractsWithQueue, SerializesModels};
-use Illuminate\Support\Facades\{Artisan, Log};
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class SideCarExecuteTinkerJob implements ShouldQueue
@@ -41,9 +41,7 @@ class SideCarExecuteTinkerJob implements ShouldQueue
         FakeClock::refreshFromCache();
 
         try {
-            Artisan::call('tinker', ['--execute' => $this->code]);
-
-            $output = Artisan::output();
+            $output = app(TinkerRunner::class)->execute($this->code);
 
             Log::info('Sidecar Tinker executed', [
                 'batchId' => $this->batch()->id ?? 'N/A',

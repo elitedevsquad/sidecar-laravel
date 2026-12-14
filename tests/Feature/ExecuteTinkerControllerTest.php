@@ -98,3 +98,17 @@ it('presents each kind of value', function (string $code, string $output) {
     'unencodable' => ['[NAN]', 'array'],
     'resource' => ["fopen('php://memory', 'r')", 'resource (stream)'],
 ]);
+
+it('runs tinker when the home directory is not writable', function () {
+    $server = $_SERVER;
+    $_SERVER['HOME'] = '/dev/null/home';
+    unset($_SERVER['XDG_CONFIG_HOME'], $_SERVER['XDG_DATA_HOME'], $_SERVER['XDG_RUNTIME_DIR']);
+
+    try {
+        postJson('__devsquad-sidecar/execute-tinker', ['code' => base64_encode('$id = 1;')])
+            ->assertOk()
+            ->assertJson(['output' => '$id = 1;']);
+    } finally {
+        $_SERVER = $server;
+    }
+});

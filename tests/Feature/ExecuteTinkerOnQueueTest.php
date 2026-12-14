@@ -1,11 +1,10 @@
 <?php
 
-use EliteDevSquad\SidecarLaravel\FakeClock;
+use EliteDevSquad\SidecarLaravel\{FakeClock, TinkerRunner};
 use EliteDevSquad\SidecarLaravel\Jobs\SideCarExecuteTinkerJob;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\{Artisan, Bus, Cache, Log, Queue};
+use Illuminate\Support\Facades\{Bus, Cache, Log, Queue};
 
 use function Pest\Laravel\{postJson, withoutMiddleware};
 
@@ -29,20 +28,12 @@ describe('Sidecar Tinker Execution', function () {
     it('executes tinker code and logs the output', function () {
         $code = '1 + 1';
 
-        $kernel = Mockery::mock(Kernel::class)
-            ->shouldReceive('call')
+        app()->instance(TinkerRunner::class, Mockery::mock(TinkerRunner::class)
+            ->shouldReceive('execute')
             ->once()
-            ->with('tinker', ['--execute' => $code])
-            ->andReturn(0)
-            ->getMock()
-            ->shouldReceive('output')
-            ->once()
+            ->with($code)
             ->andReturn('2')
-            ->getMock();
-
-        app()->instance(Kernel::class, $kernel);
-
-        Artisan::swap($kernel);
+            ->getMock());
 
         Log::shouldReceive('error')->zeroOrMoreTimes()->andReturnNull();
 
@@ -62,15 +53,12 @@ describe('Sidecar Tinker Execution', function () {
         $code = '1 + 1';
         $exception = new RuntimeException('tinker failed');
 
-        $kernel = Mockery::mock(Kernel::class)
-            ->shouldReceive('call')
+        app()->instance(TinkerRunner::class, Mockery::mock(TinkerRunner::class)
+            ->shouldReceive('execute')
             ->once()
-            ->with('tinker', ['--execute' => $code])
+            ->with($code)
             ->andThrow($exception)
-            ->getMock();
-
-        app()->instance(Kernel::class, $kernel);
-        Artisan::swap($kernel);
+            ->getMock());
 
         $handler = Mockery::mock(ExceptionHandler::class);
         $handler->shouldReceive('report')->once()->with($exception);
@@ -83,11 +71,7 @@ describe('Sidecar Tinker Execution', function () {
     });
 
     it('runs with the fake clock the panel set last, not the one the worker started with', function () {
-        $kernel = Mockery::mock(Kernel::class);
-        $kernel->shouldReceive('call')->andReturn(0);
-        $kernel->shouldReceive('output')->andReturn('');
-        app()->instance(Kernel::class, $kernel);
-        Artisan::swap($kernel);
+        app()->instance(TinkerRunner::class, Mockery::mock(TinkerRunner::class, ['execute' => '']));
         Log::shouldReceive('info')->zeroOrMoreTimes()->andReturnNull();
 
         Carbon::setTestNow(now()->addYears(5));
@@ -100,6 +84,23 @@ describe('Sidecar Tinker Execution', function () {
 
         (new SideCarExecuteTinkerJob('now()'))->handle();
         expect(Carbon::hasTestNow())->toBeFalse();
+    });
+
+    it('runs tinker when the home directory is not writable', function () {
+        $server = $_SERVER;
+        $_SERVER['HOME'] = '/dev/null/home';
+        unset($_SERVER['XDG_CONFIG_HOME'], $_SERVER['XDG_DATA_HOME'], $_SERVER['XDG_RUNTIME_DIR']);
+
+        Log::shouldReceive('info')
+            ->once()
+            ->with('Sidecar Tinker executed', Mockery::on(fn ($context) => $context['output'] === '$id = 1;'))
+            ->andReturnNull();
+
+        try {
+            (new SideCarExecuteTinkerJob('$id = 1;'))->handle();
+        } finally {
+            $_SERVER = $server;
+        }
     });
 
     it('takes its timeout from the config', function () {
