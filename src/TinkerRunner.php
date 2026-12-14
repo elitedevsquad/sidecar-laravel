@@ -44,7 +44,13 @@ class TinkerRunner
 
     private function runInShell(string $code): string
     {
-        $config = new Configuration();
+        $dir = storage_path('psysh');
+
+        $config = new Configuration([
+            'configDir' => $dir,
+            'dataDir' => $dir,
+            'runtimeDir' => $dir,
+        ]);
         $config->setUpdateCheck(Checker::NEVER);
         $config->setRawOutput(true);
 
