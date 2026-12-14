@@ -27,12 +27,15 @@ class TinkerRunner
     public function run(string $code): string
     {
         try {
-            $output = static::supportsShell() ? $this->runInShell($code) : $this->runInCommand($code);
+            return $this->execute($code);
         } catch (Throwable $e) {
-            $output = 'Error executing code: '.$e->getMessage();
+            return 'Error executing code: '.$e->getMessage();
         }
+    }
 
-        return $this->withoutAliasNotices($output);
+    public function execute(string $code): string
+    {
+        return $this->withoutAliasNotices(static::supportsShell() ? $this->runInShell($code) : $this->runInCommand($code));
     }
 
     private function runInCommand(string $code): string
