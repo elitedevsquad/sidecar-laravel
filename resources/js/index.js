@@ -39,6 +39,8 @@ export class Sidecar {
     injectBadge() {
         if (!this.data?.badge_fallback) return;
 
+        if (window.self !== window.top) return;
+
         if (document.documentElement.dataset.sidecar) return;
 
         if (document.getElementById('devsquad-env-badge')) return;
