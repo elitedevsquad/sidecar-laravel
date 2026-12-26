@@ -61,7 +61,7 @@ it('says why a login link is rejected', function (callable $link, string $reason
 
     expect(auth()->check())->toBeFalse();
 })->with([
-    'escaped ampersand' => [fn (string $url) => str_replace('&', '&amp;', $url), 'This login link has "&amp;" where "&" should be'],
+    'escaped ampersand' => [fn (string $url) => str_replace('&', '&amp;amp;', $url), 'This login link has "&amp;" where "&" should be'],
     'cut query string' => [fn (string $url) => strstr($url, '&', true), 'This login link has no signature'],
     'expired' => [function (string $url) {
         test()->travel(2)->hours();
